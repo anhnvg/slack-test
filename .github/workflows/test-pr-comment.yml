@@ -31,6 +31,32 @@ jobs:
           echo "Comment: ${{ github.event.comment.html_url }}"
           echo "Author: ${{ github.event.comment.user.login }}"
 
+      - name: Remove auto-release:pending label when present
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const label = 'auto-release:pending'
+            const { owner, repo } = context.repo
+            const issue_number = context.issue.number
+            const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            })
+            const present = labels.some((item) => item.name === label)
+            if (!present) {
+              core.info(`"${label}" is not on pull request #${issue_number}.`)
+              return
+            }
+            await github.rest.issues.removeLabel({
+              owner,
+              repo,
+              issue_number,
+              name: label,
+            })
+            core.info(`Removed "${label}" from pull request #${issue_number}.`)
+
       - name: Update the triggering comment with the result
         uses: actions/github-script@v7
         with:
