@@ -1,11 +1,14 @@
-# Handles a /dev-deploy-internal comment on a pull request.
+# Handles internal release comments on a pull request.
 #
 # GitHub loads issue_comment workflows only from the default branch (main).
-# Comment on a pull request with:
-#   /dev-deploy-internal
 # Review comments on a diff line do not fire this event.
-# When the pull request has the auto-release:pending label, this removes it
-# and records that on the same comment.
+#
+# /dev-deploy-internal
+#   When the pull request has the auto-release:pending label, removes it and
+#   records that on the same comment.
+# /increase-internal-<percent>%   (for example /increase-internal-20%)
+#   The step after the internal deploy. Adds a checklist item to the same
+#   comment: update playstore <percent>%.
 name: Dev deploy internal
 
 on:
@@ -91,3 +94,40 @@ jobs:
               comment_id: comment.id,
               body: lines.join('\n'),
             })
+
+  increase-internal:
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.action == 'created' &&
+      github.event.comment.user.type != 'Bot' &&
+      startsWith(github.event.comment.body, '/increase-internal-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Add the playstore checklist to the triggering comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { comment } = context.payload
+            const match = /^\/increase-internal-(\d{1,3})%/.exec(comment.body)
+            const percent = match ? Number(match[1]) : NaN
+            if (!(percent >= 1 && percent <= 100)) {
+              core.warning('Expected a command like /increase-internal-20% (1 to 100); comment left unchanged.')
+              return
+            }
+            await github.rest.issues.updateComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              comment_id: comment.id,
+              body: [
+                comment.body,
+                '',
+                '---',
+                'Checklist:',
+                `- [ ] update playstore ${percent}%`,
+              ].join('\n'),
+            })
+            core.info(`Updated comment ${comment.id} with the playstore ${percent}% checklist.`)
