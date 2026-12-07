@@ -10,5 +10,3 @@ when comment to the PR with specific /dev-deploy-internal, it will trigger the w
 I now want to test if there is a branch release-please and I add a comment /release-complete, expected result is that the autorelease:pending label is added and the comment is updated with the body release complete and slack communicated!
 
 Now add the comment on the pull request /release-complete to see it it can merge
-
-Now test the `crease-internal` comment on release-please branch
