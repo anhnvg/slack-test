@@ -8,3 +8,5 @@ when comment to the PR with specific /test-workflow, it will trigger the workflo
 - now the branch name is release-please-test
 
 I now want to test if there is a branch release-please and I add a comment /release-complete, expected result is that the autorelease:pending label is added and the comment is updated with the body release complete and slack communicated!
+
+Now add the comment on the pull request /release-complete to see it it can merge
