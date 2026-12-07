@@ -1,5 +1,5 @@
 # PR comment
-when comment to the PR with specific /test-workflow, it will trigger the workflow and comment to the pull request
+when comment to the PR with specific /dev-deploy-internal, it will trigger the workflow and comment to the pull request
 - if there is a label `auto-release:pending`, when there is a comment `dev-deploy-internal`, the workflow will remove this label
 - now the result of the removing label is recorded in the comment
 

@@ -1,10 +1,12 @@
-# Test workflow for a pull request conversation comment.
+# Handles a /dev-deploy-internal comment on a pull request.
 #
 # GitHub loads issue_comment workflows only from the default branch (main).
 # Comment on a pull request with:
-#   /test-workflow
+#   /dev-deploy-internal
 # Review comments on a diff line do not fire this event.
-name: Test PR comment
+# When the pull request has the auto-release:pending label, this removes it
+# and records that on the same comment.
+name: Dev deploy internal
 
 on:
   issue_comment:
@@ -72,7 +74,7 @@ jobs:
               comment.body,
               '',
               '---',
-              'Test workflow ran.',
+              'Dev deploy internal ran.',
             ]
             if (labelRemoved) {
               lines.push('The label `auto-release:pending` was removed successfully.')
