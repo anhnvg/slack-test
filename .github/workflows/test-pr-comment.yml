@@ -21,6 +21,7 @@ jobs:
     permissions:
       contents: read
       issues: write
+      pull-requests: write
     steps:
       - name: Record the comment that started this run
         run: |
