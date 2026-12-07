@@ -11,12 +11,12 @@ on:
     types: [created]
 
 jobs:
-  test-workflow:
+  dev-deploy-internal:
     if: >-
       github.event.issue.pull_request &&
       github.event.action == 'created' &&
       github.event.comment.user.type != 'Bot' &&
-      startsWith(github.event.comment.body, '/test-workflow')
+      startsWith(github.event.comment.body, '/dev-deploy-internal')
     runs-on: ubuntu-latest
     permissions:
       contents: read
