@@ -1,0 +1,139 @@
+# Merge gate for release-please pull requests.
+#
+# - Pull requests whose head branch starts with "release-please" fail the
+#   `release-merge-gate` check while the autorelease:pending label is missing.
+# - Commenting `/release-complete` on such a pull request adds the label when
+#   it is missing, then re-runs the gate check.
+#
+# To actually block merging, mark the `release-merge-gate` check as required
+# (branch protection rule or ruleset on the default branch).
+# issue_comment workflows only load from the default branch.
+name: Release merge gate
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+  issue_comment:
+    types: [created]
+
+env:
+  BRANCH_PREFIX: release-please
+  REQUIRED_LABEL: autorelease:pending
+  COMMAND: /release-complete
+
+jobs:
+  release-merge-gate:
+    name: release-merge-gate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - name: Require the label on release-please branches
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { BRANCH_PREFIX, REQUIRED_LABEL, COMMAND } = process.env
+            const pr = context.payload.pull_request
+            if (!pr.head.ref.startsWith(BRANCH_PREFIX)) {
+              core.info(`Branch "${pr.head.ref}" does not start with "${BRANCH_PREFIX}"; gate not applicable.`)
+              return
+            }
+            // Read labels from the API, not the event payload, so a re-run sees fresh labels.
+            const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              per_page: 100,
+            })
+            if (!labels.some((item) => item.name === REQUIRED_LABEL)) {
+              core.setFailed(`Merge blocked: release pull request is missing the "${REQUIRED_LABEL}" label. Comment ${COMMAND} to add it.`)
+              return
+            }
+            core.info(`"${REQUIRED_LABEL}" is present; gate passes.`)
+
+  release-complete:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request &&
+      github.event.comment.user.type != 'Bot' &&
+      startsWith(github.event.comment.body, '/release-complete')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Add the label when missing and re-run the gate
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { BRANCH_PREFIX, REQUIRED_LABEL, COMMAND } = process.env
+            const { owner, repo } = context.repo
+            const issue_number = context.issue.number
+            const { comment } = context.payload
+
+            // Only users with write access may unlock the gate.
+            const { data: access } = await github.rest.repos.getCollaboratorPermissionLevel({
+              owner,
+              repo,
+              username: comment.user.login,
+            })
+            if (!['admin', 'write'].includes(access.permission)) {
+              core.setFailed(`${comment.user.login} needs write access to use ${COMMAND}.`)
+              return
+            }
+
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: issue_number })
+            if (pr.state !== 'open') {
+              core.info(`Pull request #${issue_number} is not open; nothing to do.`)
+              return
+            }
+            if (!pr.head.ref.startsWith(BRANCH_PREFIX)) {
+              core.info(`Branch "${pr.head.ref}" does not start with "${BRANCH_PREFIX}"; nothing to do.`)
+              return
+            }
+
+            const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            })
+            if (labels.some((item) => item.name === REQUIRED_LABEL)) {
+              core.info(`"${REQUIRED_LABEL}" is already on pull request #${issue_number}.`)
+              return
+            }
+
+            await github.rest.issues.addLabels({
+              owner,
+              repo,
+              issue_number,
+              labels: [REQUIRED_LABEL],
+            })
+            core.info(`Added "${REQUIRED_LABEL}" to pull request #${issue_number}.`)
+
+            // Labels added with GITHUB_TOKEN do not trigger the pull_request run,
+            // so re-run the latest gate run for the head commit ourselves.
+            const { data: runs } = await github.rest.actions.listWorkflowRuns({
+              owner,
+              repo,
+              workflow_id: 'release-merge-gate.yml',
+              event: 'pull_request',
+              head_sha: pr.head.sha,
+              per_page: 1,
+            })
+            const run = runs.workflow_runs[0]
+            if (!run) {
+              core.warning('No gate run found for the head commit; push a commit or toggle the label to trigger it.')
+              return
+            }
+            if (run.status !== 'completed') {
+              core.warning(`Gate run ${run.id} is still ${run.status}; re-run it once it finishes.`)
+              return
+            }
+            await github.rest.actions.reRunWorkflow({ owner, repo, run_id: run.id })
+            core.info(`Re-ran gate run ${run.id}.`)
