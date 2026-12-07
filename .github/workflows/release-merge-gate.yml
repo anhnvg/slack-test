@@ -1,7 +1,9 @@
 # Merge gate for release-please pull requests.
 #
 # - Pull requests whose head branch starts with "release-please" fail the
-#   `release-merge-gate` check while the autorelease:pending label is missing.
+#   `release-merge-gate` check while the "autorelease: pending" label is missing.
+#   release-please adds that label to its release pull requests and needs it
+#   at merge time to create the tag and release.
 # - Commenting `/release-complete` on such a pull request adds the label when
 #   it is missing, updates the comment, waits for the gate check to pass, and
 #   merges the pull request with a merge commit.
@@ -19,7 +21,7 @@ on:
 
 env:
   BRANCH_PREFIX: release-please
-  REQUIRED_LABEL: autorelease:pending
+  REQUIRED_LABEL: "autorelease: pending"
   COMMAND: /release-complete
 
 jobs:

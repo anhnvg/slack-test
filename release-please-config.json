@@ -1,0 +1,8 @@
+{
+  "release-type": "simple",
+  "label": "autorelease: pending",
+  "release-label": "autorelease: tagged",
+  "packages": {
+    ".": {}
+  }
+}
