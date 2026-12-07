@@ -32,12 +32,14 @@ jobs:
           echo "Author: ${{ github.event.comment.user.login }}"
 
       - name: Remove auto-release:pending label when present
+        id: remove-label
         uses: actions/github-script@v7
         with:
           script: |
             const label = 'auto-release:pending'
             const { owner, repo } = context.repo
             const issue_number = context.issue.number
+            core.setOutput('removed', 'false')
             const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
               owner,
               repo,
@@ -55,25 +57,35 @@ jobs:
               issue_number,
               name: label,
             })
+            core.setOutput('removed', 'true')
             core.info(`Removed "${label}" from pull request #${issue_number}.`)
 
       - name: Update the triggering comment with the result
         uses: actions/github-script@v7
+        env:
+          LABEL_REMOVED: ${{ steps.remove-label.outputs.removed }}
         with:
           script: |
             const { comment } = context.payload
+            const labelRemoved = process.env.LABEL_REMOVED === 'true'
+            const lines = [
+              comment.body,
+              '',
+              '---',
+              'Test workflow ran.',
+            ]
+            if (labelRemoved) {
+              lines.push('The label `auto-release:pending` was removed successfully.')
+            }
+            lines.push(
+              '',
+              '- Trigger: `issue_comment` / `created`',
+              `- Pull request: #${context.issue.number}`,
+              `- Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            )
             await github.rest.issues.updateComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               comment_id: comment.id,
-              body: [
-                comment.body,
-                '',
-                '---',
-                'Test workflow ran.',
-                '',
-                '- Trigger: `issue_comment` / `created`',
-                `- Pull request: #${context.issue.number}`,
-                `- Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
-              ].join('\n'),
+              body: lines.join('\n'),
             })
