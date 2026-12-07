@@ -5,3 +5,4 @@ when comment to the PR with specific /test-workflow, it will trigger the workflo
 
 ## test the pr merge gate
 - branch name should start with release-please, if not it is not triggered to run, for example: `chore/test-merge-gate-branch` -> no triggered
+- now the branch name is release-please-test
