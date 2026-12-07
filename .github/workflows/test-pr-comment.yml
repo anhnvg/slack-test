@@ -1,0 +1,48 @@
+# Test workflow for a pull request conversation comment.
+#
+# GitHub loads issue_comment workflows only from the default branch (main).
+# Comment on a pull request with:
+#   /test-workflow
+# Review comments on a diff line do not fire this event.
+name: Test PR comment
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  test-workflow:
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.action == 'created' &&
+      github.event.comment.user.type != 'Bot' &&
+      startsWith(github.event.comment.body, '/test-workflow')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Record the comment that started this run
+        run: |
+          echo "Event: ${{ github.event_name }}"
+          echo "Action: ${{ github.event.action }}"
+          echo "Pull request: #${{ github.event.issue.number }}"
+          echo "Comment: ${{ github.event.comment.html_url }}"
+          echo "Author: ${{ github.event.comment.user.login }}"
+
+      - name: Reply on the pull request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: [
+                'Test workflow ran.',
+                '',
+                '- Trigger: `issue_comment` / `created`',
+                `- Pull request: #${context.issue.number}`,
+                `- Comment: ${context.payload.comment.html_url}`,
+              ].join('\n'),
+            })
