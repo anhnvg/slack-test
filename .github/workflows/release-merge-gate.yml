@@ -97,6 +97,22 @@ jobs:
               return
             }
 
+            // Show the release checklist on the comment that triggered this run.
+            await github.rest.issues.updateComment({
+              owner,
+              repo,
+              comment_id: comment.id,
+              body: [
+                comment.body,
+                '',
+                '---',
+                'Release checklist:',
+                '- [ ] release 100% to users',
+                '- [ ] communication on slack',
+              ].join('\n'),
+            })
+            core.info(`Updated comment ${comment.id} with the release checklist.`)
+
             const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
               owner,
               repo,
