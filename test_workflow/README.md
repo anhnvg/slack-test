@@ -12,3 +12,5 @@ I now want to test if there is a branch release-please and I add a comment /rele
 Now add the comment on the pull request /release-complete to see it it can merge
 
 Now test the `crease-internal` comment on release-please branch
+
+Should have a checklist after `/dev-deploy-internal`

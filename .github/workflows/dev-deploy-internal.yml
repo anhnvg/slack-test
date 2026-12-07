@@ -84,6 +84,10 @@ jobs:
             }
             lines.push(
               '',
+              'Checklist:',
+              '- [ ] confirm internal version deployed successful',
+              '- [ ] QA confirm it is ready for release',
+              '',
               '- Trigger: `issue_comment` / `created`',
               `- Pull request: #${context.issue.number}`,
               `- Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
