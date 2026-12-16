@@ -8,10 +8,13 @@
 # 2. /dev-deploy-internal
 #    When the pull request has the "autorelease: pending" label, removes it and
 #    records that on the same comment with the deploy checklist.
-# 3. /increase-internal-<percent>%   (for example /increase-internal-20%)
+# 3. /dev-reset
+#    Re-adds the "autorelease: pending" label when missing (to reset after
+#    /dev-deploy-internal) and records that on the same comment.
+# 4. /increase-internal-<percent>%   (for example /increase-internal-20%)
 #    The step after the internal deploy. Adds a checklist item to the same
 #    comment: update playstore <percent>%.
-# 4. /release-complete
+# 5. /release-complete
 #    On a release-please pull request, adds the "autorelease: pending" label
 #    when missing, updates the comment with the release checklist, waits for
 #    `release-merge-gate` to pass, and merges the pull request.
@@ -339,3 +342,58 @@ jobs:
             } catch (error) {
               core.setFailed(`Could not merge pull request #${pull_number}: ${error.message}`)
             }
+
+  dev-reset:
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.action == 'created' &&
+      github.event.comment.user.type != 'Bot' &&
+      startsWith(github.event.comment.body, '/dev-reset')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Re-add the pending release label when missing
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const label = 'autorelease: pending'
+            const { owner, repo } = context.repo
+            const issue_number = context.issue.number
+            const { comment } = context.payload
+
+            const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            })
+            const present = labels.some((item) => item.name === label)
+            let statusLine
+            if (present) {
+              core.info(`"${label}" is already on pull request #${issue_number}.`)
+              statusLine = `The label \`${label}\` is already present on this pull request.`
+            } else {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number,
+                labels: [label],
+              })
+              core.info(`Re-added "${label}" to pull request #${issue_number}.`)
+              statusLine = `The label \`${label}\` was re-added successfully.`
+            }
+
+            await github.rest.issues.updateComment({
+              owner,
+              repo,
+              comment_id: comment.id,
+              body: [
+                comment.body,
+                '',
+                '---',
+                statusLine,
+              ].join('\n'),
+            })
