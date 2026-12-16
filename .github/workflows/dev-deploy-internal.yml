@@ -33,6 +33,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
+      actions: write
     steps:
       - name: Record the comment that started this run
         run: |
@@ -70,6 +71,33 @@ jobs:
             })
             core.setOutput('removed', 'true')
             core.info(`Removed "${label}" from pull request #${issue_number}.`)
+
+            // Removing a label with GITHUB_TOKEN does not fire pull_request: [unlabeled],
+            // so re-run the latest release-merge-gate run for the head commit ourselves.
+            const { data: pr } = await github.rest.pulls.get({
+              owner,
+              repo,
+              pull_number: issue_number,
+            })
+            const { data: runs } = await github.rest.actions.listWorkflowRuns({
+              owner,
+              repo,
+              workflow_id: 'release-merge-gate.yml',
+              event: 'pull_request',
+              head_sha: pr.head.sha,
+              per_page: 1,
+            })
+            const run = runs.workflow_runs[0]
+            if (!run) {
+              core.warning('No release-merge-gate run found for the head commit.')
+              return
+            }
+            if (run.status !== 'completed') {
+              core.warning(`Gate run ${run.id} is still ${run.status}; skipping re-run.`)
+              return
+            }
+            await github.rest.actions.reRunWorkflow({ owner, repo, run_id: run.id })
+            core.info(`Re-ran release-merge-gate run ${run.id}.`)
 
       - name: Update the triggering comment with the result
         uses: actions/github-script@v7
