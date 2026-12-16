@@ -365,6 +365,7 @@ jobs:
           GATE_RUN_ID: ${{ steps.prepare.outputs.gate_run_id }}
           RUN_ATTEMPT: ${{ steps.prepare.outputs.run_attempt }}
           RERAN: ${{ steps.prepare.outputs.reran }}
+          MERGE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
         with:
           script: |
             const { owner, repo } = context.repo
@@ -399,8 +400,16 @@ jobs:
               return
             }
 
+            // Merge with RELEASE_PLEASE_TOKEN: a merge made with GITHUB_TOKEN does not
+            // start any workflow, so release-please.yml would never run after the merge.
+            if (!process.env.MERGE_TOKEN) {
+              core.setFailed('RELEASE_PLEASE_TOKEN secret is not set; pull request was not merged.')
+              return
+            }
+            const mergeClient = getOctokit(process.env.MERGE_TOKEN)
+
             try {
-              const { data } = await github.rest.pulls.merge({
+              const { data } = await mergeClient.rest.pulls.merge({
                 owner,
                 repo,
                 pull_number,
