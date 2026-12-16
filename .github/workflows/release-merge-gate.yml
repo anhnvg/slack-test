@@ -34,15 +34,33 @@ jobs:
         with:
           script: |
             const { BRANCH_PREFIX, REQUIRED_LABEL, COMMAND } = process.env
+            const { owner, repo } = context.repo
             const pr = context.payload.pull_request
             if (!pr.head.ref.startsWith(BRANCH_PREFIX)) {
-              core.info(`Branch "${pr.head.ref}" does not start with "${BRANCH_PREFIX}"; gate not applicable.`)
+              // Block non-release PRs while a release-please PR is in progress
+              // (open and missing the "autorelease: pending" label).
+              const openPrs = await github.paginate(github.rest.pulls.list, {
+                owner,
+                repo,
+                state: 'open',
+                per_page: 100,
+              })
+              const releaseInProgress = openPrs.some(
+                (item) =>
+                  item.head.ref.startsWith(BRANCH_PREFIX) &&
+                  !(item.labels || []).some((label) => label.name === REQUIRED_LABEL)
+              )
+              if (releaseInProgress) {
+                core.setFailed('Merge blocked: release-please is in-progress, stop merging now')
+                return
+              }
+              core.info(`Branch "${pr.head.ref}" does not start with "${BRANCH_PREFIX}" and no release is in progress; gate passes.`)
               return
             }
             // Read labels from the API, not the event payload, so a re-run sees fresh labels.
             const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              owner,
+              repo,
               issue_number: pr.number,
               per_page: 100,
             })
