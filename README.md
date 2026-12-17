@@ -70,4 +70,16 @@ While `autorelease: pending` is missing, `release-merge-gate` also fails every o
 | 3.2 `/dev-deploy-internal` (appVersionName and appVersionCode) | Done | Blocker: blocking other PRs needs discussion |
 | 3.3 Automate `/increase-internal-<percent>%` | To do | Using the Google Play Developer API |
 
+## Q&A
+
+**1. What is the maximum number of days other PRs can be blocked?**
+
+With this automation, the release process should be faster. QA and bug fixes take about 1 day, and the increased rollout takes about 2 days, so the maximum block is about 3 days. Blocked pull requests stay open until the release is done. For a minor release, other PRs should be blocked for no more than 1 day.
+
+**2. When a developer wants to merge a PR into the release, what are the options?**
+
+There are two ways:
+1. Use `/dev-reset` to merge that PR into `main` or `develop`.
+2. Comment on the release PR to repeat the build and QA process.
+
 
