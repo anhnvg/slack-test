@@ -56,5 +56,6 @@ While `autorelease: pending` is missing, `release-merge-gate` also fails every o
 | Traceability | Not recorded on the pull request | Traceable history: each comment shows the checklist and a link to the run |
 | Merging back | Merge back required | No merge back |
 | Blocking other PRs | No blocking | Other open PRs are blocked while the release is in progress |
+| Releases and tags | Created manually (easy to forget or mistype version/notes) | Automated: Git tag and GitHub Release with changelog are created when the release PR merges |
 
 
