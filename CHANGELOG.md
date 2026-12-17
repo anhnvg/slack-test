@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/anhnvg/slack-test/compare/v1.1.0...v1.1.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **workflow:** merge release pull requests with RELEASE_PLEASE_TOKEN ([d555b5d](https://github.com/anhnvg/slack-test/commit/d555b5df03d2825a647ed80810dd2dba56718a99))
+* **workflow:** merge release pull requests with RELEASE_PLEASE_TOKEN ([67bb664](https://github.com/anhnvg/slack-test/commit/67bb664c2a7f1826fffd443d931cfd625089e69a))
+
 ## [1.1.0](https://github.com/anhnvg/slack-test/compare/v1.0.0...v1.1.0) (2026-12-16)
 
 
