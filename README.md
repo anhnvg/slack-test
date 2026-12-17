@@ -59,4 +59,15 @@ While `autorelease: pending` is missing, `release-merge-gate` also fails every o
 | Releases and tags | Created manually (easy to forget or mistype version/notes) | Automated: Git tag and GitHub Release with changelog are created when the release PR merges | Removes manual tagging |
 | Jira | Manual input of the version | Automated input of the version | Version comes from release-please, not Jira |
 
+## Tasks
+
+| Task | Status | Notes |
+| --- | --- | --- |
+| 1. Semantic PR title | Done | |
+| 2. release-please | Done | |
+| 3. Comment on the release PR | In progress | |
+| 3.1 `/release-process` | Done | |
+| 3.2 `/dev-deploy-internal` (appVersionName and appVersionCode) | Done | Blocker: blocking other PRs needs discussion |
+| 3.3 Automate `/increase-internal-<percent>%` | To do | Using the Google Play Developer API |
+
 
