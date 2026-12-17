@@ -47,4 +47,14 @@ Merging the release pull request pushes to `main`. release-please creates the Gi
 
 While `autorelease: pending` is missing, `release-merge-gate` also fails every other open pull request and comments `release-please is in-progress, stop merging now`. When the label is restored, those pull requests get `release-please is no longer blocking merges, you can merge now` and the gate is re-run. This stops other work landing on `main` in the middle of a release. It also means those pull requests cannot merge until the release finishes or someone comments `/dev-reset`.
 
+### Before and after
+
+| Area | Before | After |
+| --- | --- | --- |
+| Release pull request | Created manually, with a risk of mistakes | Automated: release-please opens and updates it on each push to `main` |
+| Testing and confirmation | Wait for testing, then confirm | Commands on the release PR run each step, and each step is recorded as a comment |
+| Traceability | Not recorded on the pull request | Traceable history: each comment shows the checklist and a link to the run |
+| Merging back | Merge back required | No merge back |
+| Blocking other PRs | No blocking | Other open PRs are blocked while the release is in progress |
+
 
