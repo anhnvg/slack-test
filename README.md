@@ -49,14 +49,14 @@ While `autorelease: pending` is missing, `release-merge-gate` also fails every o
 
 ### Before and after
 
-| Area | Before | After |
-| --- | --- | --- |
-| Release pull request | Created manually, with a risk of mistakes | Automated: release-please opens and updates it on each push to `main` |
-| Testing and confirmation | Wait for testing, then confirm | Commands on the release PR run each step, and each step is recorded as a comment |
-| Traceability | Not recorded on the pull request | Traceable history: each comment shows the checklist and a link to the run |
-| Merging back | Merge back required | No merge back |
-| Blocking other PRs | No blocking | Other open PRs are blocked while the release is in progress |
-| Releases and tags | Created manually (easy to forget or mistype version/notes) | Automated: Git tag and GitHub Release with changelog are created when the release PR merges |
-| Jira | Manual input of the version | Automated input of the version |
+| Area | Before | After | Comment |
+| --- | --- | --- | --- |
+| Release pull request | Created manually, with a risk of mistakes | Automated: release-please opens and updates it on each push to `main` | Removes manual PR creation |
+| Testing and confirmation | Wait for testing, then confirm | Commands on the release PR run each step, and each step is recorded as a comment | Steps are recorded on the PR |
+| Traceability | Not recorded on the pull request | Traceable history: each comment shows the checklist and a link to the run | Audit trail stays on the PR |
+| Merging back | Merge back required | No merge back | Fewer steps after release |
+| **Blocking other PRs** | No blocking | Other open PRs are blocked while the release is in progress | **Concern: other work cannot merge to `main` until the release finishes or `/dev-reset` is used** |
+| Releases and tags | Created manually (easy to forget or mistype version/notes) | Automated: Git tag and GitHub Release with changelog are created when the release PR merges | Removes manual tagging |
+| Jira | Manual input of the version | Automated input of the version | Version comes from release-please, not Jira |
 
 
