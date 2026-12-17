@@ -1,4 +1,50 @@
-# Testing purpose
+## Release process
 
-The purpose is to create a reusable workflow for both Android and iOS
+[release-please](https://github.com/googleapis/release-please-action) turns merged work on `main` into a release. It keeps one release pull request that collects the changes, proposes the next version, and writes the changelog. Merging that pull request creates a Git tag and a GitHub Release.
+
+```mermaid
+flowchart LR
+    A["1. Open PR<br/>semantic title<br/>(manual)"] --> B["2. Merge to main<br/>(manual)"]
+    B --> C["3. Release PR<br/>created on push<br/>(automated)"]
+    C --> D["4. Comment command<br/>triggers automation<br/>(automated)"]
+    D --> E["5. /release-complete<br/>merge release PR<br/>unblock other PRs<br/>(automated)"]
+    E --> F["6. Tag and GitHub Release<br/>(automated)"]
+
+    classDef manual fill:#f5f5f5,stroke:#616161,color:#212121
+    classDef auto fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class A,B manual
+    class C,D,E,F auto
+```
+
+Steps 1 and 2 are manual. Steps 3 to 6 run automatically.
+
+### 1. Open a pull request with a semantic title
+
+`.github/workflows/semantic-pull-request.yml` checks the title on open, edit, and new commits. The title must be a conventional commit with a scope, for example `feat(version): add version helper`. Allowed types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`, and `release`.
+
+`feat` and `fix` are what release-please later turns into a version bump. A title without a type or a scope fails the check.
+
+### 2. Merge to `main`
+
+`.github/workflows/release-please.yml` runs on that push. If the new commits include releasable changes, release-please opens a pull request from `release-please--branches--main`, or updates the one that is already open.
+
+That pull request accumulates the descriptions from the merged commits, updates `version.txt` and the changelog, and carries the `autorelease: pending` label. Further merges to `main` keep updating the same pull request until it is released.
+
+### 3. Run the release from comments on that pull request
+
+`.github/workflows/dev-deploy-internal.yml` listens for these comments, in this order:
+
+1. `/release-process` adds a link to the repository wiki.
+2. `/dev-deploy-internal` removes `autorelease: pending` and adds the internal-deploy checklist. `.github/workflows/release-merge-gate.yml` then fails this pull request until the label is back.
+3. `/increase-internal-20%` (any percent from 1 to 100) adds a Play Store rollout checklist item.
+4. `/release-complete` puts `autorelease: pending` back, adds the release checklist, waits for the gate to pass, and merges the pull request.
+
+`/dev-reset` can be used after `/dev-deploy-internal` to put `autorelease: pending` back without merging.
+
+### 4. Tag and GitHub Release
+
+Merging the release pull request pushes to `main`. release-please creates the Git tag and the GitHub Release from the changelog it collected.
+
+While `autorelease: pending` is missing, `release-merge-gate` also fails every other open pull request and comments `release-please is in-progress, stop merging now`. When the label is restored, those pull requests get `release-please is no longer blocking merges, you can merge now` and the gate is re-run. This stops other work landing on `main` in the middle of a release. It also means those pull requests cannot merge until the release finishes or someone comments `/dev-reset`.
+
 
