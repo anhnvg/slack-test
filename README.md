@@ -47,4 +47,27 @@ Merging the release pull request pushes to `main`. release-please creates the Gi
 
 While `autorelease: pending` is missing, `release-merge-gate` also fails every other open pull request and comments `release-please is in-progress, stop merging now`. When the label is restored, those pull requests get `release-please is no longer blocking merges, you can merge now` and the gate is re-run. This stops other work landing on `main` in the middle of a release. It also means those pull requests cannot merge until the release finishes or someone comments `/dev-reset`.
 
+### Before and after
+
+| Area | Before | After | Comment |
+| --- | --- | --- | --- |
+| Release pull request | Created manually, with a risk of mistakes | Automated: release-please opens and updates it on each push to `main` | Removes manual PR creation |
+| Testing and confirmation | Wait for testing, then confirm | Commands on the release PR run each step, and each step is recorded as a comment | Steps are recorded on the PR |
+| Traceability | Not recorded on the pull request | Traceable history: each comment shows the checklist and a link to the run | Audit trail stays on the PR |
+| Merging back | Merge back required | No merge back | Fewer steps after release |
+| **Blocking other PRs** | No blocking | Other open PRs are blocked while the release is in progress | **Concern: other work cannot merge to `main` until the release finishes or `/dev-reset` is used** |
+| Releases and tags | Created manually (easy to forget or mistype version/notes) | Automated: Git tag and GitHub Release with changelog are created when the release PR merges | Removes manual tagging |
+| Jira | Manual input of the version | Automated input of the version | Version comes from release-please, not Jira |
+
+## Tasks
+
+| Task | Status | Notes |
+| --- | --- | --- |
+| 1. Semantic PR title | Done | |
+| 2. release-please | Done | |
+| 3. Comment on the release PR | In progress | |
+| 3.1 `/release-process` | Done | |
+| 3.2 `/dev-deploy-internal` (appVersionName and appVersionCode) | Done | Blocker: blocking other PRs needs discussion |
+| 3.3 Automate `/increase-internal-<percent>%` | To do | Using the Google Play Developer API |
+
 
